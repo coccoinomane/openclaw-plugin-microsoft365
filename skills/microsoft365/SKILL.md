@@ -11,9 +11,27 @@ Do **not** use IMAP/SMTP password flows for Microsoft 365. Prefer Microsoft Grap
 
 ## Backend command resolution
 
-Prefer an installed `m365` binary when available; otherwise use the npm package without requiring a global install. Use a shell function rather than storing a command with spaces in a variable:
+Run this block in each fresh Bash or Zsh process before the examples below. Use a task shell, not an interactive login shell.
 
 ```bash
+m365_setup() {
+  local key value
+  if [ -f "$HOME/.config/m365/env" ] && [ -z "${M365_TENANT_ID:-}${M365_CLIENT_ID:-}${CLIMICROSOFT365_TENANT:-}${CLIMICROSOFT365_ENTRAAPPID:-}" ]; then
+    while IFS='=' read -r key value || [ -n "$key" ]; do
+      case "$key" in
+        M365_TENANT_ID|M365_CLIENT_ID) export "$key=$value" ;;
+        M365_ACCOUNT) export M365_ACCOUNT="${M365_ACCOUNT:-$value}" ;;
+        M365_CONNECTION_NAME) export M365_CONNECTION_NAME="${M365_CONNECTION_NAME:-$value}" ;;
+      esac
+    done < "$HOME/.config/m365/env" || return 1
+  fi
+  export M365_TENANT_ID="${M365_TENANT_ID:-${CLIMICROSOFT365_TENANT:-}}"
+  export M365_CLIENT_ID="${M365_CLIENT_ID:-${CLIMICROSOFT365_ENTRAAPPID:-}}"
+  [ -n "$M365_TENANT_ID" ] && [ -n "$M365_CLIENT_ID" ] || { echo 'Missing M365 tenant or client ID' >&2; return 1; }
+  export CLIMICROSOFT365_TENANT="$M365_TENANT_ID" CLIMICROSOFT365_ENTRAAPPID="$M365_CLIENT_ID"
+}
+m365_setup || exit 1
+
 m365_cli() {
   if command -v m365 >/dev/null 2>&1; then
     m365 "$@"
@@ -21,12 +39,6 @@ m365_cli() {
     npx -y -p @pnp/cli-microsoft365 m365 "$@"
   fi
 }
-```
-
-For one-off `exec` calls, it is fine to inline:
-
-```bash
-npx -y -p @pnp/cli-microsoft365 m365 status --output json
 ```
 
 Use `--output json` for metadata; use `--filePath` for email bodies as described in “Lossless email bodies”.
@@ -57,21 +69,9 @@ m365_cli request --url "@graph/me/messages/$DRAFT_ID" --filePath "$TASK_DIR/curr
 
 ## Authentication model
 
-Required operator configuration:
+Set `M365_TENANT_ID` and `M365_CLIENT_ID` in the environment or in `~/.config/m365/env` (mode 0600, one unquoted `KEY=value` per line). Optional: `M365_ACCOUNT` and `M365_CONNECTION_NAME`. Never put passwords or tokens there. If either ID is already in the environment, supply both there to avoid mixing profiles.
 
-- `M365_TENANT_ID` or plugin config `tenantId`
-- `M365_CLIENT_ID` or plugin config `clientId`
-- optional `M365_ACCOUNT` / plugin config `account`
-- optional `M365_CONNECTION_NAME` / plugin config `connectionName`
-
-The plugin contributes these exec environment variables when configured:
-
-- `CLIMICROSOFT365_TENANT`
-- `CLIMICROSOFT365_ENTRAAPPID`
-- `M365_TENANT_ID`
-- `M365_CLIENT_ID`
-- `M365_ACCOUNT`
-- `M365_CONNECTION_NAME`
+Check `m365_cli status --output json` first. Verify the signed-in account against `M365_ACCOUNT` before accessing data. Stop on mismatch. The CLI session may be shared. Ask before changing connections, logging out or logging in.
 
 Login:
 
@@ -80,7 +80,7 @@ m365_cli login \
   --authType deviceCode \
   --appId "$M365_CLIENT_ID" \
   --tenant "$M365_TENANT_ID" \
-  --connectionName "${M365_CONNECTION_NAME:-openclaw-microsoft365}"
+  --connectionName "${M365_CONNECTION_NAME:-microsoft365}"
 ```
 
 Status check:
@@ -90,7 +90,7 @@ m365_cli status --output json
 m365_cli util accesstoken get --resource https://graph.microsoft.com --decoded --output json
 ```
 
-If Graph calls return `403`, inspect the decoded token `scp` claim. After permissions/admin consent change, run `m365_cli logout` and login again to refresh the token.
+If Graph calls return `403`, inspect the decoded token `scp` claim. After a consent change, ask before refreshing the shared login.
 
 ## Recommended delegated Graph scopes
 
