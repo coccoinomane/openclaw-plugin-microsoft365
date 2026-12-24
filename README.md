@@ -28,6 +28,10 @@ It does **not**:
 - create a custom Graph token cache outside `m365`;
 - send email by default. Agents should draft first and send only after explicit user request plus confirmation.
 
+## Drafts and Teams files
+
+The [skill](skills/microsoft365/SKILL.md) covers Outlook draft attachments, preserving quoted replies and forwards, and reading or posting Teams messages with OneDrive or SharePoint files. The payload examples use Python 3. Teams posts immediately. File access depends on the drive permissions.
+
 ## Requirements
 
 - OpenClaw `>= 2026.6.6`.
@@ -64,7 +68,7 @@ m365_cli status --output json
 Preferred install, matching the other Git-managed OpenClaw Casa plugins:
 
 ```bash
-openclaw plugins install git:github.com/coccoinomane/openclaw-plugin-microsoft365@v0.1.3
+openclaw plugins install git:github.com/coccoinomane/openclaw-plugin-microsoft365@v0.1.4
 ```
 
 Then enable/configure the plugin in OpenClaw config:
@@ -151,6 +155,7 @@ Group.ReadWrite.All
 Directory.Read.All
 Team.ReadBasic.All
 Channel.ReadBasic.All
+ChannelMessage.Read.All
 ChannelMessage.Send
 Chat.ReadWrite
 OnlineMeetings.ReadWrite
@@ -167,7 +172,7 @@ Optional CLI equivalent, for admins with sufficient privileges:
 ```bash
 m365_cli entra app permission add \
   --appId "$M365_CLIENT_ID" \
-  --delegatedPermissions "https://graph.microsoft.com/Mail.ReadWrite https://graph.microsoft.com/Mail.Send https://graph.microsoft.com/MailboxSettings.ReadWrite https://graph.microsoft.com/Calendars.ReadWrite https://graph.microsoft.com/Contacts.ReadWrite https://graph.microsoft.com/People.Read.All https://graph.microsoft.com/Files.ReadWrite.All https://graph.microsoft.com/Sites.ReadWrite.All https://graph.microsoft.com/Notes.ReadWrite https://graph.microsoft.com/Notes.ReadWrite.All https://graph.microsoft.com/Tasks.ReadWrite https://graph.microsoft.com/Tasks.ReadWrite.Shared https://graph.microsoft.com/Group.ReadWrite.All https://graph.microsoft.com/Directory.Read.All https://graph.microsoft.com/Team.ReadBasic.All https://graph.microsoft.com/Channel.ReadBasic.All https://graph.microsoft.com/ChannelMessage.Send https://graph.microsoft.com/Chat.ReadWrite https://graph.microsoft.com/OnlineMeetings.ReadWrite" \
+  --delegatedPermissions "https://graph.microsoft.com/Mail.ReadWrite https://graph.microsoft.com/Mail.Send https://graph.microsoft.com/MailboxSettings.ReadWrite https://graph.microsoft.com/Calendars.ReadWrite https://graph.microsoft.com/Contacts.ReadWrite https://graph.microsoft.com/People.Read.All https://graph.microsoft.com/Files.ReadWrite.All https://graph.microsoft.com/Sites.ReadWrite.All https://graph.microsoft.com/Notes.ReadWrite https://graph.microsoft.com/Notes.ReadWrite.All https://graph.microsoft.com/Tasks.ReadWrite https://graph.microsoft.com/Tasks.ReadWrite.Shared https://graph.microsoft.com/Group.ReadWrite.All https://graph.microsoft.com/Directory.Read.All https://graph.microsoft.com/Team.ReadBasic.All https://graph.microsoft.com/Channel.ReadBasic.All https://graph.microsoft.com/ChannelMessage.Read.All https://graph.microsoft.com/ChannelMessage.Send https://graph.microsoft.com/Chat.ReadWrite https://graph.microsoft.com/OnlineMeetings.ReadWrite" \
   --grantAdminConsent
 ```
 
